@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Portal</title>
+<style>
+:root{--navy:#14213d;--gold:#e0a526;--bg:#f2f4f8;--card:#fff;--ink:#1b2333;--mut:#667085;--line:#dde2ec;--bad:#b42318;--ok:#157347}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+h1,h2{font-family:Georgia,serif;font-weight:700;margin:0 0 .5rem}
+.wrap{max-width:1000px;margin:0 auto;padding:1rem}
+.narrow{max-width:400px;padding-top:12vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin-bottom:1rem}
+input,select,button{font:inherit;padding:.65rem .75rem;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);width:100%;margin-bottom:.6rem}
+button{cursor:pointer;width:auto;margin:0}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy);width:100%}
+button.ghost{background:transparent;color:var(--bad);border-color:transparent;padding:.3rem .5rem}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.tabs{display:flex;gap:.4rem;margin-bottom:.8rem;flex-wrap:wrap}
+.tabs button{background:#fff;border:1px solid var(--line);padding:.5rem .9rem}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+header{background:var(--navy);color:#fff}
+header .wrap{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3);padding:.4rem .7rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row select{width:auto;margin:0;max-width:50%}
+.mut{color:var(--mut);font-size:.88rem}
+.err{color:var(--bad);min-height:1.3rem;margin:.3rem 0}
+.pill{font-size:.85rem;color:var(--gold)}
+.badge{background:var(--gold);color:var(--navy);border-radius:99px;padding:.05rem .5rem;font-size:.78rem;margin-left:.3rem}
+label{font-size:.88rem;color:var(--mut);display:block;margin-bottom:.2rem}
+#toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:var(--navy);color:#fff;padding:.6rem 1rem;border-radius:8px;max-width:90%}
+a{color:var(--navy)}
+.t{border-collapse:collapse;width:100%}.t th,.t td{border-bottom:1px solid var(--line);padding:.35rem;text-align:left;font-size:.85rem}.t input{width:72px;margin:0;padding:.4rem}
+.bar{height:6px;background:#e5e7eb;border-radius:4px;margin:3px 0}.bar i{display:block;height:100%;border-radius:4px;transition:width .3s,background .3s}
+.av{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-align:middle}.pv{max-height:60px;display:block;margin-bottom:.4rem}
+.rc{background:#fff;color:#000;padding:12px;margin-bottom:12px;border:1px solid #ccc;font-size:12px;page-break-after:always;overflow:auto}
+.rc table{width:100%;border-collapse:collapse}.rc th{background:#333;color:#fff}.rc td,.rc th{border:1px solid #333;padding:4px;text-align:center}.rc td:first-child{text-align:left}.fin{background:#0a84ff;color:#fff}
+.gh{margin:.8rem 0 .2rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:#667085}button.chip{margin:0 .3rem .3rem 0;padding:.3rem .6rem;border-radius:99px;font-size:.8rem}.t td:first-child,.t th:first-child{position:sticky;left:0;background:#fff}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#pr{display:none}
+@media print{#app,#auth,#toast{display:none!important}#pr{display:block}.rc{border:0;margin:0}@page{size:A4;margin:10mm}}
+</style>
+</head>
+<body>
+
+<div id="auth" class="wrap narrow" hidden>
+  <h1>School Portal</h1>
+  <div class="tabs"><button id="tT" class="on">Teacher</button><button id="tA">Admin</button></div>
+  <div class="card">
+    <input id="fName" placeholder="Full name" autocomplete="name">
+    <input id="fEmail" type="email" placeholder="Email" autocomplete="email">
+    <input id="fPass" type="password" placeholder="Password (6 or more characters)" autocomplete="current-password">
+    <button class="pri" id="go">Log in</button>
+    <p class="mut"><a href="#" id="fgl">Forgot password?</a></p>
+    <p class="err" id="err"></p>
+    <p class="mut" id="sw"><span id="swt">New teacher?</span> <a href="#" id="swl">Sign up</a></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header><div class="wrap">
+    <div><b id="who"></b> <span class="pill" id="st"></span><div id="termTag" style="font-size:.8rem;opacity:.8"></div></div>
+    <div><button id="swMode" hidden></button> <button id="out">Log out</button></div>
+  </div></header>
+  <div class="wrap">
+    <div class="tabs" id="nav"></div>
+    <div id="body"></div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<div id="pr"></div>
+<div id="offline" hidden style="position:fixed;bottom:0;left:0;right:0;background:#b54708;color:#fff;padding:.5rem;text-align:center;font-size:.85rem;z-index:50">You are offline. Your work is saved on this phone and will sync when the internet returns.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAeS70rBde40J9qZt-DiOny2AdNtMFsLgI",
+  authDomain: "tantua-report-card.firebaseapp.com",
+  projectId: "tantua-report-card",
+  storageBucket: "tantua-report-card.firebasestorage.app",
+  messagingSenderId: "366822852357",
+  appId: "1:366822852357:web:3c55293207222323d9d96c"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = { classes: [], students: [], users: [], settings: {}, recs: {} };
+let me = null, mode = 'teacher', tab = '', fClass = '';
+let loginAs = 'teacher', signup = false, pending = null, lastKey = '';
+let userUnsub = null, dataUnsubs = [];
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(t._t); t._t=setTimeout(()=>t.hidden=true,3500); }
+function setStatus(m){ $('#st').textContent=m; }
+function err(m){ $('#err').textContent=m||''; }
+
+/* ---------- LOGIN SCREEN ---------- */
+function authUI(){
+  $('#tT').classList.toggle('on', loginAs==='teacher');
+  $('#tA').classList.toggle('on', loginAs==='admin');
+  $('#fName').hidden = !signup;
+  $('#go').textContent = signup ? 'Create account' : 'Log in';
+  $('#sw').hidden = loginAs==='admin';
+  $('#swt').textContent = signup ? 'Have an account?' : 'New teacher?';
+  $('#swl').textContent = signup ? 'Log in' : 'Sign up';
+  err('');
+}
+$('#tT').onclick = () => { loginAs='teacher'; authUI(); };
+$('#tA').onclick = () => { loginAs='admin'; signup=false; authUI(); };
+$('#swl').onclick = e => { e.preventDefault(); signup=!signup; authUI(); };
+$('#go').onclick = async () => {
+  const name=$('#fName').value.trim(), email=$('#fEmail').value.trim(), pass=$('#fPass').value;
+  if(!email || !pass) return err('Enter your email and password.');
+  if(signup && !name) return err('Enter your full name.');
+  err(''); pending = loginAs;
+  try{
+    if(signup){
+      const c = await auth.createUserWithEmailAndPassword(email, pass);
+      await db.collection('users').doc(c.user.uid).set({ name, email, isAdmin:false, assignedClass:null });
+    } else {
+      await auth.signInWithEmailAndPassword(email, pass);
+    }
+  }catch(e){ pending=null; err(e.message.replace('Firebase: ','')); }
+};
+$('#out').onclick = () => auth.signOut();
+$('#swMode').onclick = () => { mode = mode==='admin' ? 'teacher' : 'admin'; start(); };
+
+/* ---------- WHO IS LOGGED IN ---------- */
+auth.onAuthStateChanged(u => {
+  if(userUnsub) userUnsub();
+  dataUnsubs.forEach(f=>f()); dataUnsubs=[]; lastKey='';
+  if(!u){ me=null; $('#app').hidden=true; $('#auth').hidden=false; authUI(); return; }
+  userUnsub = db.collection('users').doc(u.uid).onSnapshot(d => {
+    if(!d.exists) return;
+    me = { uid:u.uid, ...d.data() };
+    if(pending==='admin' && !me.isAdmin){
+      pending=null; auth.signOut(); setTimeout(()=>err('That account is not an admin.'),400); return;
+    }
+    if(pending){ mode = pending; pending=null; }
+    if(!me.isAdmin) mode='teacher';
+    const key = mode+'|'+me.isAdmin+(mode==='teacher'?'|'+me.assignedClass:'');
+    if(key!==lastKey){ lastKey=key; start(); }
+    $('#who').textContent = me.name + (mode==='admin' ? ' (Admin view)' : ' (Teacher view)');
+  }, e => toast(e.message));
+});
+
+/* ---------- APP SHELL ---------- */
+const TABS = {
+  admin: [['progress','Progress'],['settings','School settings'],['classes','Classes'],['teachers','Teachers'],['students','Students'],['promote','Promote'],['bill','Bills'],['top','Top students'],['sheet','Broadsheet'],['reports','Reports']],
+  teacher: [['myclass','Students'],['assess','Assessment'],['attend','Attendance'],['remarks','Remarks'],['bill','Bill'],['top','Top students'],['sheet','Broadsheet'],['reports','Reports']]
+};
+function start(){
+  $('#auth').hidden = true; $('#app').hidden = false;
+  $('#swMode').hidden = !me.isAdmin;
+  $('#swMode').textContent = mode==='admin' ? 'Switch to Teacher view' : 'Switch to Admin view';
+  tab = TABS[mode][0][0];
+  listen(); showTab(tab);
+}
+function showTab(t){
+  tab = t;
+  $('#nav').innerHTML = TABS[mode].map(([k,l]) => `<button class="${k===t?'on':''}" onclick="showTab('${k}')">${l}</button>`).join('');
+  $('#body').innerHTML = views[t]();
+  fillSettings(); paint();
+}
+
+/* ---------- LIVE DATA ---------- */
+function listen(){
+  dataUnsubs.forEach(f=>f()); dataUnsubs=[];
+  const on = (q, fn) => dataUnsubs.push(q.onSnapshot(fn, e => toast(e.message)));
+  const rows = s => s.docs.map(d => ({ id:d.id, ...d.data() }));
+  on(db.collection('classes'), s => { S.classes = rows(s).sort((a,b)=>a.name.localeCompare(b.name)); paint(); });
+  on(db.collection('settings').doc('school'), d => { S.settings = d.data() || {}; fillSettings(); });
+  if(mode==='admin'){
+    on(db.collection('students'), s => { S.students = rows(s); paint(); });
+    on(db.collection('scores'), s => { S.all = {}; s.docs.forEach(d => S.all[d.id] = d.data()); paint(); });
+    on(db.collection('users'), s => { S.users = rows(s).sort((a,b)=>(a.name||'').localeCompare(b.name||'')); paint(); });
+  } else if(me.assignedClass){
+    on(db.collection('students').where('classId','==',me.assignedClass), s => { S.students = rows(s); paint(); });
+  } else S.students = [];
+  const cc = curClass(); S.recs = {};
+  if(cc) on(db.collection('scores').where('classId','==',cc), s => { Object.keys(waCache).forEach(k=>delete waCache[k]); S.recs = {}; s.docs.forEach(d => S.recs[d.id] = d.data()); paint(); });
+}
+const clsName = id => (S.classes.find(c=>c.id===id) || {}).name || id || 'None';
+const clsOpts = (sel, none) => (none ? `<option value="">${none}</option>` : '') +
+  S.classes.map(c => `<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+
+function paint(){
+  const l = $('#list'), a = document.activeElement;
+  if(l && lists[tab]){
+    if(a && a.tagName==='INPUT' && a.type!=='checkbox' && l.contains(a)){ if(tab==='assess') updAssess(); else if(tab==='bill') updBill(); }
+    else l.innerHTML = lists[tab]();
+  }
+  if((tab==='reports'||tab==='bill') && shown.length) draw();
+  const s = $('#clsSel'); if(s){ const v=s.value; s.innerHTML = clsOpts(v, 'Choose class'); s.value=v; }
+  const f = $('#fSel'); if(f){ f.innerHTML = clsOpts(fClass, 'All classes'); f.value=fClass; }
+}
+
+/* ---------- SCREENS ---------- */
+const SF = [['schoolName','School name','text'],['motto','Motto','text'],['location','Location','text'],
+  ['contact','Contact','text'],['vacationDate','Vacation date','date'],['reopenDate','Reopening date (next term)','date']];
+const studentForm = (withClass) => `
+  <div class="card"><h2>Add a student</h2>
+    <input id="sName" placeholder="Student full name">
+    <select id="sGender"><option value="">Choose gender</option><option>Male</option><option>Female</option></select>
+    <input id="sPhone" type="tel" placeholder="Parent WhatsApp number (optional)">
+    ${withClass ? '<select id="clsSel"></select>' : ''}
+    <button class="pri" onclick="addStudent(${withClass})">Add student</button></div>`;
+
+const views = {
+  settings: () => `<div class="card"><h2>School settings</h2><p class="mut">These save by themselves when you tap away from a box. They print on every report card.</p>` +
+    SF.map(([k,l,t]) => `<label for="s_${k}">${l}</label><input id="s_${k}" type="${t}" onchange="saveSetting('${k}',this.value)">`).join('') + `</div>`,
+  classes: () => `<div class="card"><h2>Add a class</h2>
+    <input id="cName" placeholder="Class name (example: JHS 1)">
+    <select id="cScale"><option value="JHS">JHS grading (1 to 9)</option><option value="AF">Primary grading (A to F)</option></select>
+    <button class="pri" onclick="addClass()">Add class</button></div>
+    <div class="card"><h2>All classes</h2><div id="list"></div></div>`,
+  teachers: () => `<div class="card"><h2>Teachers</h2><p class="mut">Pick a class for each teacher. Pick "No class" to unassign.</p><div id="list"></div></div>`,
+  students: () => studentForm(true) + `<div class="card"><h2>All students</h2><select id="fSel" onchange="setClass(this.value)"></select><div id="list"></div></div>`,
+  myclass: () => me.assignedClass
+    ? studentForm(false) + `<div class="card"><h2>${esc(clsName(me.assignedClass))}</h2><div id="list"></div></div>`
+    : `<div class="card"><h2>No class yet</h2><p>Ask your admin to assign you a class. This page updates the moment they do.</p></div>`
+};
+const lists = {
+  classes: () => S.classes.map(c => `<div class="row"><div><b>${esc(c.name)}</b><div class="mut">Class ID: ${c.id}, ${c.scale==='JHS'?'JHS grading 1 to 9':'Grading A to F'}</div></div>
+    <button class="ghost" onclick="delDoc('classes','${c.id}')">Delete</button></div>`).join('') || '<p class="mut">No classes yet. Add one above.</p>',
+  teachers: () => S.users.map(u => `<div class="row"><div><b>${esc(u.name)}</b>${u.isAdmin?'<span class="badge">Admin</span>':''}<div class="mut">${esc(u.email)}</div></div>
+    <select onchange="assign('${u.id}',this.value)">${clsOpts(u.assignedClass,'No class')}</select></div>`).join('') || '<p class="mut">No teachers have signed up yet.</p>',
+  students: () => studentRows(S.students.filter(s => !fClass || s.classId===fClass), true),
+  myclass: () => studentRows(S.students, false)
+};
+let editId='';
+function studentRows(arr, showClass){
+  arr = arr.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const adm = mode==='admin';
+  return `<p class="mut">${arr.length} student${arr.length===1?'':'s'}</p>` + grp(arr, s => s.id===editId
+   ? `<div class="row" style="display:block"><b>Edit student</b><input id="eName" value="${esc(s.name)}"><select id="eGender"><option ${s.gender==='Male'?'selected':''}>Male</option><option ${s.gender==='Female'?'selected':''}>Female</option></select>
+      <input id="ePhone" type="tel" placeholder="Parent WhatsApp number" value="${esc(s.phone||'')}">${adm?`<select id="eClass">${clsOpts(s.classId)}</select>`:''}
+      <button class="pri" onclick="saveStu('${s.id}')">Save</button> <button class="ghost" onclick="editId='';force()">Cancel</button></div>`
+   : `<div class="row"><div><b>${esc(s.name)}</b><div class="mut">${esc(s.studentId)}, ${esc(s.gender)}${showClass?', '+esc(clsName(s.classId)):''}</div></div>
+      ${s.photo?'<img class="av" src="'+s.photo+'">':''}<input type="file" accept="image/*" title="Photo" onchange="photo('${s.id}',this.files[0])" style="width:140px;font-size:.75rem"><button onclick="editId='${s.id}';force()">Edit</button><button class="ghost" onclick="delDoc('students','${s.id}')">Remove</button></div>`);
+}
+
+/* ---------- ACTIONS ---------- */
+function fillSettings(){
+  SF.forEach(([k]) => { const el=$('#s_'+k); if(el && document.activeElement!==el) el.value = S.settings[k] || ''; });
+  const ta=$('#s_toi'); if(ta&&document.activeElement!==ta) ta.value=S.settings.toiletries===undefined?TOI_DEF:S.settings.toiletries; const tm=$('#s_term'); if(tm) tm.value=S.settings.term||''; const yr=$('#s_year'); if(yr&&document.activeElement!==yr) yr.value=S.settings.year||''; const tg=$('#termTag'); if(tg) tg.textContent=S.settings.termPeriod||'';
+  ['logo','sig'].forEach(k => { const e=$('#pv_'+k); if(e){ e.src=S.settings[k]||''; e.hidden=!S.settings[k]; } });
+}
+function saveSetting(k, v){
+  setStatus('Saving...');
+  db.collection('settings').doc('school').set({ [k]: v }, { merge:true })
+    .then(() => { setStatus('Saved'); setTimeout(()=>setStatus(''),1800); })
+    .catch(e => { setStatus(''); toast(e.message); });
+}
+function addClass(){
+  const name = $('#cName').value.trim(), scale = $('#cScale').value;
+  if(!name) return toast('Type a class name first.');
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  db.collection('classes').doc(id).set({ name, scale, subjects: DEF }).then(()=>{ $('#cName').value=''; toast('Class added'); }).catch(e=>toast(e.message));
+}
+function assign(uid, classId){
+  db.collection('users').doc(uid).update({ assignedClass: classId || null })
+    .then(()=>toast(classId ? 'Class assigned' : 'Teacher unassigned')).catch(e=>toast(e.message));
+}
+async function addStudent(withClass){
+  const name=$('#sName').value.trim(), gender=$('#sGender').value;
+  const classId = withClass ? $('#clsSel').value : me.assignedClass;
+  if(!name || !gender || !classId) return toast('Fill in the name, gender and class.');
+  try{
+    const ref = db.collection('settings').doc('counter');
+    const studentId = await db.runTransaction(async t => {
+      const d = await t.get(ref), n = (d.exists ? d.data().n : 0) + 1;
+      t.set(ref, { n });
+      return 'TAN' + String(new Date().getFullYear()).slice(2) + String(n).padStart(4,'0');
+    });
+    await db.collection('students').add({ studentId, name, gender, classId, phone:($('#sPhone')||{value:''}).value.trim(), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    $('#sName').value=''; $('#sGender').value=''; if($('#sPhone')) $('#sPhone').value=''; toast('Added ' + name + ' (' + studentId + ')');
+  }catch(e){ toast(e.message); }
+}
+function delDoc(col, id){
+  if(!confirm('Delete this? This cannot be undone.')) return;
+  db.collection(col).doc(id).delete().catch(e=>toast(e.message));
+}
+/* ---------- ASSESSMENT, ATTENDANCE, REMARKS, REPORT CARDS ---------- */
+const DEF=['ENGLISH LANGUAGE','MATHEMATICS','SCIENCE','SOCIAL STUDIES','CAD','CAT','COMPUTING','FRENCH','GHANAIAN LANGUAGE','RME'];
+const JHS=[[90,1,'HIGHEST','90.00-100.00'],[80,2,'HIGHER','80.00-89.99'],[70,3,'HIGH','70.00-79.99'],[60,4,'HIGH AVERAGE','60.00-69.99'],[55,5,'AVERAGE','55.00-59.99'],[50,6,'LOW AVERAGE','50.00-54.99'],[40,7,'LOW','40.00-49.99'],[35,8,'LOWER','35.00-39.99'],[0,9,'LOWEST','0.00-34.99']];
+const AF=[[80,'A','Excellent','80-100'],[70,'B','Very Good','70-79'],[60,'C','Good','60-69'],[45,'D','Credit','45-59'],[35,'E','Pass','35-44'],[0,'F','Fail','0-34']];
+const PRE={attitude:["Needs significant improvement in academic attitude","Shows a positive and steady attitude to learning","Displays an excellent attitude towards learning","Is eager to learn and takes part actively in class","Has a good attitude but needs to be more consistent","Attitude to work is fair, with room for improvement","Is often distracted in class and needs constant guidance","Takes learning seriously and works hard","Shows a positive attitude towards group work","Needs to show more interest in schoolwork","Responds well to correction and advice","Has a cheerful and cooperative attitude to work"],
+conduct:["Conduct is satisfactory with occasional reminders","Conduct is exemplary","Conduct needs improvement","Is well behaved, respectful and obedient","Is respectful to teachers and kind to classmates","Behaves well but can be talkative in class","Is sometimes disrespectful and needs close supervision","Is a good role model to other pupils","Is punctual and keeps the school rules","Needs to improve on obedience and self-control","Gets along well with everyone","Conduct has improved this term"],
+interests:["Shows little initiative in pursuing interests","Takes part actively in school activities","Has a keen interest in many activities","Enjoys sports and games","Has a keen interest in reading and writing","Shows interest in music, drama and the arts","Is interested in science and mathematics activities","Enjoys leadership roles and school clubs","Takes part in cultural activities","Shows talent in ICT and computing","Is interested in debates and public speaking","Needs to take part in more extracurricular activities"],
+remarks:["Work quality often falls below expectations","Good progress, keep it up","Excellent work, highly commended","Has the ability to do better with more effort","Should revise more at home to improve","Very good performance, keep it up","Satisfactory performance, can still do better","Is weak in some subjects and needs extra support","Is hardworking and determined, well done","Has shown great improvement this term","Performance has dropped, needs more focus and revision","An intelligent pupil who should aim higher"]};
+const LBL={attitude:'Attitude',conduct:'Conduct',interests:'Interests',remarks:'Teacher Remarks'};
+const D=()=>firebase.firestore.FieldValue.delete();
+const curClass=()=>mode==='admin'?fClass:(me&&me.assignedClass);
+const cs=()=>S.students.filter(s=>s.classId===curClass()).sort((a,b)=>(a.gender===b.gender?0:a.gender==='Male'?-1:1)||a.name.localeCompare(b.name));
+const SC=()=>S.classes.find(c=>c.id===curClass())||{};
+const subs=()=>SC().subjects&&SC().subjects.length?SC().subjects:DEF;
+const stu=id=>S.students.find(s=>s.id===id), rec=s=>S.recs[s.id]||{};
+const N=v=>v===''||v==null||isNaN(+v)?null:+v, r2=v=>String(Math.round(v));
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const col=f=>f<40?'#b42318':f<60?'#d98a00':f<80?'#1d6fd8':'#157347';
+const grade=f=>(SC().scale==='AF'?AF:JHS).find(r=>+f.toFixed(2)>=r[0]);
+let aSub='', shown=[];
+const fin=(m,T=60)=>{const K=['t1','gw','t2','pr']; if(![...K,'ex'].some(k=>N(m[k])!==null)) return null;
+  const st=K.reduce((a,k)=>a+(N(m[k])||0),0), A=Math.round(st/T*50), B=Math.round((N(m.ex)||0)/2); return {st,A,B,f:A+B};};
+const calc=(s,x)=>fin((rec(s).marks||{})[x]||{},ST());
+const pos=(s,x)=>{const f=calc(s,x).f; return 1+cs().filter(o=>{const c=calc(o,x); return c&&c.f>f+1e-9}).length};
+function tot(s){let sum=0,n=0; subs().forEach(x=>{const c=calc(s,x); if(c){sum+=c.f;n++}}); return {sum,n,avg:n?Math.round(sum/n):0}}
+const cpos=s=>1+cs().filter(o=>tot(o).n&&tot(o).avg>tot(s).avg+1e-9).length;
+
+function put(s,p){ setStatus(navigator.onLine?'Saving...':'Saved on phone, will sync');
+  return db.collection('scores').doc(s.id).set({classId:s.classId,...p},{merge:true})
+    .then(()=>{setStatus('Saved');setTimeout(()=>setStatus(''),1500)}).catch(e=>{setStatus('');toast(e.message)}); }
+function setMark(id,k,v){ v=v.trim();
+  if(v!==''&&(isNaN(+v)||+v<0||(k==='ex'&&+v>100))) return toast(k==='ex'?'Exam must be 0 to 100.':'Enter a valid mark.');
+  put(stu(id),{marks:{[aSub]:{[k]:v===''?D():+v}}}); }
+function clearRow(id){ if(confirm('Delete all '+aSub+' marks for '+stu(id).name+'? This cannot be undone.')) put(stu(id),{marks:{[aSub]:D()}}); }
+function batchSet(p,msg){ const b=db.batch(); cs().forEach(s=>b.set(db.collection('scores').doc(s.id),{classId:s.classId,...p},{merge:true}));
+  b.commit().then(()=>toast(msg)).catch(e=>toast(e.message)); }
+function clearSheet(){ if(!confirm('You are about to delete ALL '+aSub+' marks for every student in '+SC().name+'. This cannot be undone. Continue?')) return; if((prompt('To confirm, type CLEAR')||'').trim().toUpperCase()!=='CLEAR') return toast('Nothing was deleted.'); batchSet({marks:{[aSub]:D()}},'Sheet cleared'); }
+function setF(id,k,v,num){ v=v.trim(); put(stu(id),{[k]:v===''?D():num?+v:v}); }
+function setClass(v){ fClass=v; shown=[]; pOff=new Set(); const n=((S.classes.find(c=>c.id===v)||{}).next||'').trim().toLowerCase(), c=S.classes.find(c=>c.name.toLowerCase()===n); pTo=c?c.id:''; listen(); paint(); }
+function clsF(id,k,v){ db.collection('classes').doc(id).update({[k]:k==='subjects'?v.split(',').map(x=>x.replace(/[.~*\/\[\]]/g,'').trim()).filter(Boolean):v.trim()}).then(()=>toast('Saved')).catch(e=>toast(e.message)); }
+const readImg=(f,m,t)=>new Promise((ok,no)=>{ if(!f) return no(); const r=new FileReader();
+  r.onload=()=>{const i=new Image(); i.onload=()=>{const k=Math.min(1,m/i.width),c=document.createElement('canvas'); c.width=i.width*k; c.height=i.height*k;
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height); ok(c.toDataURL('image/'+t,.85))}; i.onerror=no; i.src=r.result}; r.readAsDataURL(f); });
+function up(k,f){ readImg(f,320,'png').then(u=>saveSetting(k,u)).catch(()=>toast('Could not read that image.')); }
+function photo(id,f){ readImg(f,240,'jpeg').then(u=>db.collection('students').doc(id).update({photo:u}).then(()=>toast('Photo saved'))).catch(e=>toast((e&&e.message)||'Could not read that image.')); }
+
+const gate=()=>`<div class="card">${mode==='admin'?'<select id="fSel" onchange="setClass(this.value)"></select>':''}<div id="list"></div></div>`;
+const need=f=>curClass()?f():'<p class="mut">'+(mode==='admin'?'Choose a class above.':'No class assigned yet.')+'</p>';
+const num=(id,k,v,ph)=>`<input type="number" min="0" step="any" placeholder="${ph||''}" value="${v??''}" onchange="setF('${id}','${k}',this.value,1)">`;
+Object.assign(views,{ assess:gate, attend:gate, remarks:gate, reports:()=>{shown=[]; return gate()+'<div id="rc"></div>'},
+  settings:()=>`<div class="card"><h2>School settings</h2><p class="mut">These save by themselves when you tap away from a box. They print on every report card.</p>`+`<label>Current term (shows for everyone)</label><select id="s_term" onchange="setTerm()"><option value="">Choose term</option><option value="1">First term</option><option value="2">Second term</option><option value="3">Third term</option></select><label>Academic year (example: 2025/2026)</label><input id="s_year" onchange="setTerm()">`+
+    SF.map(([k,l,t])=>`<label for="s_${k}">${l}</label><input id="s_${k}" type="${t}" onchange="saveSetting('${k}',this.value)">`).join('')+
+    `<label>School logo</label><img id="pv_logo" class="pv" hidden><input type="file" accept="image/*" onchange="up('logo',this.files[0])">
+     <label>Head teacher signature</label><img id="pv_sig" class="pv" hidden><input type="file" accept="image/*" onchange="up('sig',this.files[0])"><label>Toiletries on the bill for Basic 1 to 6 (one item per line)</label><textarea id="s_toi" rows="7" style="width:100%;font:inherit;padding:.6rem;border:1px solid #d0d5dd;border-radius:10px" onchange="saveSetting('toiletries',this.value)"></textarea><h2 style="margin-top:1rem">New term</h2><p class="mut">Saves every student's totals to their history (shown on report cards), then clears marks, attendance and remarks for the new term.</p><button class="pri" onclick="newTerm()">Start a new term</button></div>` });
+const COMMON=[...DEF,'ICT','CREATIVE ARTS','HISTORY','PHYSICAL EDUCATION','ARABIC','NUMERACY','LITERACY'];
+const clsSubs=(id,a)=>db.collection('classes').doc(id).update({subjects:a}).then(()=>toast('Saved')).catch(e=>toast(e.message));
+function addSub(id,v){ if(v==='__o') v=prompt('Subject name?')||''; v=v.replace(/[.~*\/\[\]]/g,'').trim().toUpperCase(); if(!v) return paint();
+  const sb=(S.classes.find(c=>c.id===id).subjects||DEF); if(sb.includes(v)){ toast('Already there.'); return paint(); } clsSubs(id,[...sb,v]); }
+function rmSub(id,i){ const sb=(S.classes.find(c=>c.id===id).subjects||DEF).slice(); if(!confirm('Remove '+sb[i]+' from this class?')) return; sb.splice(i,1); clsSubs(id,sb); }
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let aDate=today();
+const ds=()=>{const d=new Set(); cs().forEach(s=>Object.keys(rec(s).att||{}).forEach(k=>d.add(k))); return [...d].sort()};
+const attOf=s=>{const R=rec(s),d=ds(); return {p:R.present??d.filter(k=>(R.att||{})[k]).length, t:R.total??d.length}};
+function setDay(d,f){ const b=db.batch(); cs().forEach(s=>b.set(db.collection('scores').doc(s.id),{classId:s.classId,att:{[d]:!!f(s)}},{merge:true})); b.commit().catch(e=>toast(e.message)); }
+function tick(id,d,on){ if(ds().includes(d)) put(stu(id),{att:{[d]:on}}); else setDay(d,s=>s.id===id&&on); }
+const force=()=>{const l=$('#list'); if(l) l.innerHTML=lists[tab]()};
+const noTeacher=()=>!S.users.some(u=>u.assignedClass===curClass());
+const cells=s=>{const c=calc(s,aSub); if(!c) return Array(6).fill('-'); const g=grade(c.f);
+  return [r2(c.st)+(c.st>ST()?' (over '+ST()+'!)':''), r2(c.A), r2(c.B), `<b style="color:${col(c.f)}">${r2(c.f)}</b><div class="bar"><i style="width:${Math.min(c.f,100)}%;background:${col(c.f)}"></i></div>`, g[1]+' ('+g[2]+')', ord(pos(s,aSub))]};
+Object.assign(lists,{
+ classes:()=>S.classes.map(c=>{const sb=c.subjects||DEF; return `<div class="row" style="align-items:flex-start"><div style="flex:1"><b>${esc(c.name)}</b><div class="mut">Class ID: ${c.id}, ${c.scale==='JHS'?'JHS grading 1 to 9':'Grading A to F'}</div>
+   <label>Class score (Test 1 + Group work + Test 2 + Project) is out of</label><select onchange="clsF('${c.id}','subTotal',this.value)"><option value="" ${!c.subTotal?'selected':''}>Automatic (${subTotal(c)})</option><option value="60" ${c.subTotal==='60'?'selected':''}>60 (Basic 4 and up)</option><option value="100" ${c.subTotal==='100'?'selected':''}>100 (Basic 1 to 3)</option></select>
+   <label>Subjects (tap one to remove it)</label><div>${sb.map((x,i)=>`<button class="chip" onclick="rmSub('${c.id}',${i})">${esc(x)} &#10005;</button>`).join('')}</div>
+   <select onchange="addSub('${c.id}',this.value)"><option value="">Add a subject...</option>${COMMON.filter(x=>!sb.includes(x)).map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__o">Other (type a name)...</option></select>
+   <label>Promoted to (next class)</label><input value="${esc(c.next||'')}" onchange="clsF('${c.id}','next',this.value)"></div>
+   <button class="ghost" onclick="delDoc('classes','${c.id}')">Delete</button></div>`}).join('')||'<p class="mut">No classes yet. Add one above.</p>',
+ assess:()=>need(()=>{ if(!subs().includes(aSub)) aSub=subs()[0];
+  const inp=(s,k,m)=>`<td><input type="number" min="0" step="any" value="${m[k]??''}" onchange="setMark('${s.id}','${k}',this.value)"></td>`, cell=(s,i)=>`<td id="c_${s.id}_${i}">${cells(s)[i]}</td>`;
+  return `<select onchange="aSub=this.value;paint()">${subs().map(x=>`<option ${x===aSub?'selected':''}>${esc(x)}</option>`).join('')}</select><div style="display:flex;gap:.4rem;margin:.5rem 0"><select onchange="cpSrc=this.value"><option value="">Copy marks from...</option>${subs().filter(x=>x!==aSub).map(x=>`<option ${x===cpSrc?'selected':''}>${esc(x)}</option>`).join('')}</select><button onclick="copySub()">Copy here</button></div><div id="pbAll">${pAll()}</div><div style="overflow:auto"><table class="t"><tr>`+
+   ['Student','Test 1','Group work','Test 2','Project','SUB TOT ('+ST()+')','(A) 50%','Exam (100)','(B) 50%','TOTAL (A+B)','Grade','Position',''].map(h=>`<th>${h}</th>`).join('')+`</tr>`+
+   cs().map(s=>{const m=(rec(s).marks||{})[aSub]||{}; return `<tr><td>${esc(s.name)}<div class="mut">${esc(s.studentId)}</div><div id="pb_${s.id}">${pbar(s)}</div></td>${['t1','gw','t2','pr'].map(k=>inp(s,k,m)).join('')}${cell(s,0)}${cell(s,1)}${inp(s,'ex',m)}${cell(s,2)}${cell(s,3)}${cell(s,4)}${cell(s,5)}<td><button class="ghost" onclick="clearRow('${s.id}')">Clear</button></td></tr>`}).join('')+
+   `</table></div><button class="ghost" onclick="clearSheet()">Clear this whole subject sheet</button>`}),
+ attend:()=>need(()=>`<label>School day</label><input type="date" value="${aDate}" onchange="aDate=this.value;force()"><p class="mut">${ds().includes(aDate)?'Tick the students who came. Unticked means absent.':'Not marked yet. Tick the first student who came and everyone else is marked absent.'} School days recorded: ${ds().length}</p>
+   <button class="pri" style="margin-bottom:.6rem" onclick="setDay(aDate,()=>true)">Mark everyone present</button>`+
+   grp(cs(),s=>{const A=attOf(s); return `<label class="row" style="color:var(--ink);font-size:1rem"><span><b>${esc(s.name)}</b><br><span class="mut">${A.p} of ${A.t} days</span></span><input type="checkbox" style="width:28px;height:28px;margin:0" ${(rec(s).att||{})[aDate]?'checked':''} onchange="tick('${s.id}',aDate,this.checked)"></label>`})),
+ remarks:()=>need(()=>{ const L=cs(); if(!L.some(x=>x.id===remStu)) remStu=''; const s=stu(remStu), R=s?rec(s):{}, i=L.findIndex(x=>x.id===remStu);
+  return `<select onchange="remStu=this.value;paint()"><option value="">Choose a student</option>${['Male','Female'].map(g=>`<optgroup label="${g==='Male'?'Boys':'Girls'}">${L.filter(x=>x.gender===g).map(x=>`<option value="${x.id}" ${x.id===remStu?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`+
+  (!s?'<p class="mut">Pick a student to write their remarks.</p>':`<div style="display:flex;gap:.4rem;margin:.6rem 0"><button ${i>0?'':'disabled'} onclick="remStu='${(L[i-1]||{}).id}';paint()">Previous</button><button ${i<L.length-1?'':'disabled'} onclick="remStu='${(L[i+1]||{}).id}';paint()">Next student</button></div><h3>${esc(s.name)}</h3>`+
+  Object.keys(PRE).map(k=>`<label>${LBL[k]}</label><select onchange="if(this.value)setF('${s.id}','${k}',this.value)"><option value="">Choose a ready-made remark</option>${PRE[k].map(o=>`<option ${R[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select><input placeholder="Or write your own" value="${esc(R[k]||'')}" onchange="setF('${s.id}','${k}',this.value)">`).join('')+
+  `<label>Attendance, only if you used your own book (days present out of total days)</label><div style="display:flex;gap:.4rem;align-items:center">${num(s.id,'present',R.present,'Present')} out of ${num(s.id,'total',R.total,'Total')}</div>`)}),
+ reports:()=>need(()=>{ const adm=mode==='admin'; return (adm&&noTeacher()?'<p class="err">No teacher has been assigned to this class yet.</p>':'')+(adm?'<button class="pri" style="margin-bottom:.6rem" onclick="dlAll()">Download whole class (one PDF per student, in a zip)</button>':'')+
+   grp(cs(),s=>`<div class="row" style="flex-wrap:wrap"><div><b>${esc(s.name)}</b><div class="mut">${esc(s.studentId)} | Avg ${r2(tot(s).avg)}${gaps(s).length?' | <span style="color:#b42318">'+gaps(s).length+' missing</span>':''}</div></div><span><button onclick="viewCards('${s.id}')">View</button>${adm?` <button onclick="dl('${s.id}')">PDF</button> <button onclick="wa('${s.id}')">WhatsApp</button>`:''}</span></div>`)})
+});
+function draw(){ const e=$('#rc'); if(e) e.innerHTML=shown.length?'<button class="pri" style="margin-bottom:.6rem" onclick="shown=[];draw()">Close preview</button>'+shown.map(i=>stu(i)?(tab!=='bill'&&gaps(stu(i)).length?'<p class="err">Missing: '+esc(gaps(stu(i)).join('; '))+'</p>':'')+(tab==='bill'?bill(stu(i)):card(stu(i))):'').join(''):''; }
+function viewCards(id){ shown=[id]; draw(); $('#rc').scrollIntoView({behavior:'smooth'}); }
+const save=(b,n)=>{const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=n; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const fname=s=>(s.name+' '+s.studentId).replace(/[^\w ]+/g,'').trim()+'.pdf';
+async function pdfOf(s,fn){ const w=document.createElement('div'); w.style.cssText='position:fixed;left:-9999px;top:0;width:794px;background:#fff'; w.innerHTML=(fn||card)(s); document.body.appendChild(w);
+  const cv=await html2canvas(w.firstChild,{scale:2,backgroundColor:'#fff'}); w.remove();
+  let W=210,H=cv.height*W/cv.width; if(H>297){W=W*297/H;H=297}
+  const p=new window.jspdf.jsPDF('p','mm','a4'); p.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',(210-W)/2,0,W,H); return p.output('blob'); }
+async function dl(id){ try{ const s=stu(id); if(!okGaps([s])) return; toast('Preparing PDF...'); save(await pdfOf(s),fname(s)); }catch(e){ toast('Could not make the PDF: '+e.message); } }
+async function dlAll(){ try{ if(!okGaps(cs())) return; const z=new JSZip(); let i=0; for(const s of cs()){ toast('Preparing '+(++i)+' of '+cs().length+'...'); z.file(fname(s),await pdfOf(s)); }
+  save(await z.generateAsync({type:'blob'}),(SC().name+' reports.zip').replace(/[^\w. ]+/g,'')); toast('Done'); }catch(e){ toast('Could not make the PDFs: '+e.message); } }
+async function newTerm(){ const t0=+S.settings.term||0, y0=S.settings.year||''; if(!t0||!y0) return toast('Set the current term and academic year in School settings first.');
+  let t=t0%3+1, y=y0; if(t0===3){ const m=y0.match(/(\d{4})\D+(\d{4})/); if(m) y=(+m[1]+1)+'/'+(+m[2]+1); } const lbl='Term '+t+' '+y;
+  if(!confirm('Start "'+lbl+'"? Every student\'s totals are saved to their history, then all marks, attendance and remarks are CLEARED. This cannot be undone.')) return;
+  try{ const old=S.settings.termPeriod||'Previous term', key=old.replace(/[^A-Za-z0-9]+/g,'_'), snap=await db.collection('scores').get(); let b=db.batch(), n=0;
+   for(const d of snap.docs){ const r=d.data(), c=S.classes.find(x=>x.id===r.classId)||{}, ss=c.subjects&&c.subjects.length?c.subjects:DEF; let sum=0, any=false;
+    ss.forEach(x=>{const f=fin((r.marks||{})[x]||{},subTotal(c)); if(f){sum+=f.f;any=true}});
+    const p={marks:D(),att:D(),present:D(),total:D(),attitude:D(),conduct:D(),interests:D(),remarks:D()};
+    if(any) p['hist.'+key]={label:old,actual:+sum.toFixed(2),expected:ss.length*100,t:Date.now()};
+    b.update(d.ref,p); if(++n%400===0){ await b.commit(); b=db.batch(); } }
+   await b.commit(); db.collection('settings').doc('school').set({term:t,year:y,termPeriod:lbl,termTitle:TW[t-1]+' Term Report'},{merge:true}); toast('New term started'); }catch(e){ toast(e.message); } }
+
+function card(s){ const R=rec(s), st=S.settings, ss=subs(), T=tot(s), sc=SC().scale==='AF'?AF:JHS, exp=ss.length*100,
+  fd=v=>v?new Date(v+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
+  const rows=ss.map(x=>{const c=calc(s,x); if(!c) return `<tr><td><b>${esc(x)}</b></td><td colspan="6">-</td></tr>`; const g=grade(c.f);
+    return `<tr><td><b>${esc(x)}</b></td><td>${r2(c.A)}</td><td>${r2(c.B)}</td><td class="fin">${r2(c.f)}</td><td style="color:${col(c.f)}"><b>${g[1]}</b></td><td>${ord(pos(s,x))}</td><td><b>${g[2]}</b></td></tr>`}).join('');
+  const hist=Object.values(R.hist||{}).sort((a,b)=>a.t-b.t).map(h=>[h.label,h.actual,h.expected]); hist.push([st.termPeriod||'This term',T.sum,exp]);
+  const mx=Math.max(exp,...hist.map(h=>h[2])), H=v=>Math.min(v/mx,1)*80;
+  const svg=`<svg viewBox="0 0 320 130" width="100%">`+hist.map((h,i)=>{const g=300/hist.length,bw=Math.min(40,g*.4),x=10+i*g; return `<rect x="${x}" y="${95-H(h[1])}" width="${bw}" height="${H(h[1])}" fill="#3b9de8"/><rect x="${x+bw+2}" y="${95-H(h[2])}" width="${bw}" height="${H(h[2])}" fill="#ff5c8a"/><text x="${x+bw}" y="108" font-size="9" text-anchor="middle">${esc(h[0])}</text>`}).join('')+`<text x="20" y="124" font-size="8" fill="#3b9de8">Actual</text><text x="70" y="124" font-size="8" fill="#ff5c8a">Expected</text></svg>`;
+  return `<div class="rc"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+   <div style="width:90px">${st.logo?`<img src="${st.logo}" style="max-width:90px;max-height:80px">`:''}</div>
+   <div style="text-align:center"><h2 style="margin:0">${esc(st.schoolName||'School name')}</h2><i>${esc(st.motto||'')}</i><br><b>${esc(st.location||'')}<br>${esc(st.contact||'')}</b><h3 style="margin:.3rem 0">${esc(st.termTitle||'Terminal Report')}</h3><b>STUDENT'S BASIC INFORMATION<br>${esc(s.name.toUpperCase())}</b></div>
+   <div style="width:90px;height:110px;background:#eee;display:flex;align-items:center;justify-content:center;color:#666">${s.photo?`<img src="${s.photo}" style="width:90px;height:110px;object-fit:cover">`:'No Photo'}</div></div>
+   <p><b>STUDENT ID: ${esc(s.studentId)} &nbsp; GENDER: ${esc(s.gender)} &nbsp; CLASS: ${esc(SC().name)}<br>NUMBER ON ROLL: ${cs().length} &nbsp; AVERAGE SCORE: ${r2(T.avg)} &nbsp; CLASS POSITION: ${T.n?ord(cpos(s)):'-'}<br>VACATION DATE: ${fd(st.vacationDate)} &nbsp; NEXT TERM: ${fd(st.reopenDate)}</b></p>
+   <table><tr><th>SUBJECT</th><th>CLASS (50%)</th><th>EXAM (50%)</th><th>FINAL %</th><th>GRADE</th><th>POSITION</th><th>REMARK</th></tr>${rows}</table>
+   <p><b>ATTENDANCE: ${attOf(s).p} &nbsp; OUT OF: ${attOf(s).t} &nbsp; PROMOTED TO: ${esc(SC().next||'')}</b></p>${(R.arrears!=null||R.nextFees!=null)?`<p style="margin:3px 0"><b>FEES: Arrears ${money(R.arrears)} | Next term fees ${money(R.nextFees)} | Total ${money((+R.arrears||0)+(+R.nextFees||0))}</b></p>`:''}
+   ${Object.keys(LBL).map(k=>`<p style="margin:3px 0"><b>${LBL[k]}:</b> ${esc(R[k]||'')}</p>`).join('')}
+   <div style="display:flex;gap:12px;margin-top:8px"><div style="flex:1"><b>Performance Analysis</b>${svg}</div><div style="flex:1"><b>Academic History</b>
+   <table><tr><th>PERIOD</th><th>ACTUAL</th><th>EXPECTED</th><th>%</th></tr>${hist.map(h=>`<tr><td>${esc(h[0])}</td><td>${r2(h[1])}</td><td>${h[2]}</td><td>${r2(h[1]/h[2]*100)}%</td></tr>`).join('')}</table></div></div>
+   <div style="text-align:center;margin-top:8px"><b>Head Teacher's Signature</b><br>${st.sig?`<img src="${st.sig}" style="max-height:50px">`:'<br><br>'}<br><b>Grading Scale</b><br>${sc.map(r=>`${r[3]} = ${r[1]}`).join(' &nbsp;|&nbsp; ')}</div></div>`; }
+/* ---------- TERM, EDIT, PROMOTE, WHATSAPP ---------- */
+const TW=['First','Second','Third'];
+let remStu='', pTo='', pOff=new Set(); const waCache={};
+const grp=(arr,fn)=>['Male','Female'].map(g=>{const L=arr.filter(s=>s.gender===g); return L.length?`<h3 class="gh">${g==='Male'?'Boys':'Girls'} (${L.length})</h3>`+L.map(fn).join(''):''}).join('')+arr.filter(s=>s.gender!=='Male'&&s.gender!=='Female').map(fn).join('');
+function setTerm(){ const t=+$('#s_term').value, y=$('#s_year').value.trim(); if(!t||!y) return;
+  db.collection('settings').doc('school').set({term:t,year:y,termPeriod:'Term '+t+' '+y,termTitle:TW[t-1]+' Term Report'},{merge:true}).then(()=>toast('Term saved')).catch(e=>toast(e.message)); }
+async function saveStu(id){ const s=stu(id), name=$('#eName').value.trim(), gender=$('#eGender').value, ec=$('#eClass'), classId=ec?ec.value:s.classId;
+  if(!name) return toast('The name cannot be empty.');
+  try{ const b=db.batch(); b.update(db.collection('students').doc(id),{name,gender,classId,phone:$('#ePhone').value.trim()});
+    if(classId!==s.classId) b.set(db.collection('scores').doc(id),{classId},{merge:true});
+    await b.commit(); editId=''; force(); toast('Saved'); }catch(e){ toast(e.message); } }
+async function promote(){ if(!pTo) return toast('Choose the class they move to.');
+  const ids=S.students.filter(s=>s.classId===fClass&&!pOff.has(s.id)).map(s=>s.id); if(!ids.length) return toast('No pupils are ticked.');
+  if(!confirm('Move '+ids.length+' pupil(s) from '+clsName(fClass)+' to '+clsName(pTo)+'?')) return;
+  try{ let b=db.batch(), n=0; for(const id of ids){ b.update(db.collection('students').doc(id),{classId:pTo}); b.set(db.collection('scores').doc(id),{classId:pTo},{merge:true});
+      if((n+=2)>=400){ await b.commit(); b=db.batch(); n=0; } }
+    await b.commit(); pOff=new Set(); toast('Promoted '+ids.length+' pupil(s)'); }catch(e){ toast(e.message); } }
+async function wa(id){ const s=stu(id), msg='Report card for '+s.name+' ('+(S.settings.termPeriod||'')+') from '+(S.settings.schoolName||'school');
+  if(!waCache[id]){ if(!okGaps([s])) return; try{ toast('Preparing the report...'); waCache[id]=await pdfOf(s); toast('Ready. Tap WhatsApp again to send.'); }catch(e){ toast(e.message); } return; }
+  const blob=waCache[id], f=new File([blob],fname(s),{type:'application/pdf'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:msg}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  save(blob,fname(s)); let p=(s.phone||'').replace(/\D/g,''); if(p.startsWith('0')) p='233'+p.slice(1);
+  window.open('https://wa.me/'+p+'?text='+encodeURIComponent(msg+'. The PDF has been downloaded, please attach it.'),'_blank'); }
+Object.assign(views,{ promote:()=>`<div class="card"><h2>Promote pupils</h2><p class="mut">Pick the class they are leaving. Tap Start a new term first, so this term is saved to their history.</p><select id="fSel" onchange="setClass(this.value)"></select><div id="list"></div></div>` });
+Object.assign(lists,{ promote:()=>{ if(!fClass) return '<p class="mut">Choose a class above.</p>'; const L=S.students.filter(s=>s.classId===fClass).sort((a,b)=>a.name.localeCompare(b.name));
+  return `<label>Move them to</label><select onchange="pTo=this.value"><option value="">Choose class</option>${S.classes.filter(c=>c.id!==fClass).map(c=>`<option value="${c.id}" ${c.id===pTo?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="graduated" ${pTo==='graduated'?'selected':''}>Graduated (leaving school)</option></select>
+   <p class="mut">Untick anyone who is repeating the class.</p>`+grp(L,s=>`<label class="row" style="color:var(--ink);font-size:1rem"><b>${esc(s.name)}</b><input type="checkbox" style="width:28px;height:28px;margin:0" ${pOff.has(s.id)?'':'checked'} onchange="this.checked?pOff.delete('${s.id}'):pOff.add('${s.id}')"></label>`)+`<button class="pri" onclick="promote()">Promote ticked pupils</button>`; } });
+/* ---------- PROGRESS + BROADSHEET ---------- */
+S.all={};
+function prog(c){ const L=S.students.filter(s=>s.classId===c.id), sb=c.subjects||DEF, A=id=>S.all[id]||{}; let done=0, todo=[];
+  sb.forEach(x=>{ const n=L.filter(s=>{const m=(A(s.id).marks||{})[x]||{}; return ['t1','gw','t2','pr','ex'].every(k=>N(m[k])!==null)}).length; done+=n; if(L.length&&n<L.length) todo.push(x+' ('+(L.length-n)+' missing)'); });
+  const rem=L.filter(s=>['attitude','conduct','interests','remarks'].every(k=>A(s.id)[k])).length, days=new Set();
+  L.forEach(s=>Object.keys(A(s.id).att||{}).forEach(k=>days.add(k)));
+  const pct=L.length&&sb.length?Math.round(done/(L.length*sb.length)*100):0, rp=L.length?Math.round(rem/L.length*100):0;
+  const st=!L.length?['No students yet','#667085']:pct===100&&rp===100?['Finished','#157347']:pct>=80?['Almost done','#1d6fd8']:pct>0||rp>0?['In progress','#d98a00']:['Not started','#667085'];
+  return {L,pct,rp,days:days.size,todo,st}; }
+Object.assign(views,{ progress:()=>`<div class="card"><h2>Class progress</h2><p class="mut">How far each class is with this term's marks, remarks and attendance.</p></div><div id="list"></div>`, sheet:gate });
+Object.assign(lists,{
+ progress:()=>S.classes.map(c=>{ const P=prog(c), t=S.users.find(u=>u.assignedClass===c.id);
+  return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="badge" style="background:${P.st[1]};color:#fff">${P.st[0]}</span></div>
+   <div class="mut">${t?'Teacher: '+esc(t.name):'No teacher has been assigned'} | ${P.L.length} students</div>
+   <label>Marks ${P.pct}%</label><div class="bar"><i style="width:${P.pct}%;background:#1d6fd8"></i></div>
+   <label>Remarks ${P.rp}%</label><div class="bar"><i style="width:${P.rp}%;background:#157347"></i></div>
+   <div class="mut">Attendance: ${P.days} school day${P.days===1?'':'s'} recorded</div>${P.todo.length?`<div class="mut">Still to do: ${esc(P.todo.join(', '))}</div>`:''}</div>`}).join('')||'<p class="mut">No classes yet.</p>',
+ sheet:()=>need(()=>(mode==='admin'?'<button class="pri" style="margin-bottom:.6rem" onclick="dlSheet()">Download broadsheet (PDF)</button>':'')+'<div style="overflow:auto">'+sheetHTML()+'</div>') });
+function sheetHTML(){ const ss=subs(), L=cs().map(s=>({s,T:tot(s)})).sort((a,b)=>(b.T.n>0)-(a.T.n>0)||b.T.avg-a.T.avg);
+  const avg=ss.map(x=>{const v=cs().map(s=>calc(s,x)).filter(Boolean); return v.length?r2(v.reduce((a,c)=>a+c.f,0)/v.length):'-'});
+  return `<table class="t"><tr><th>Pos</th><th>Student</th>${ss.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Total</th><th>Avg</th></tr>`+
+   L.map(({s,T})=>`<tr><td>${T.n?ord(cpos(s)):'-'}</td><td>${esc(s.name)}</td>${ss.map(x=>{const c=calc(s,x); return c?`<td style="color:${col(c.f)}"><b>${r2(c.f)}</b></td>`:'<td>-</td>'}).join('')}<td>${r2(T.sum)}</td><td><b>${r2(T.avg)}</b></td></tr>`).join('')+
+   `<tr><td></td><td><b>Class average</b></td>${avg.map(v=>`<td><b>${v}</b></td>`).join('')}<td></td><td></td></tr></table>`; }
+async function dlSheet(){ try{ toast('Preparing the broadsheet...'); const w=document.createElement('div'); w.style.cssText='position:fixed;left:-9999px;top:0;background:#fff;padding:12px;color:#000;font-size:12px';
+  w.innerHTML='<h3>'+esc((S.settings.schoolName||'')+' | '+SC().name+' broadsheet | '+(S.settings.termPeriod||''))+'</h3>'+sheetHTML(); document.body.appendChild(w);
+  const cv=await html2canvas(w,{scale:2,backgroundColor:'#fff'}); w.remove(); let W=297,H=cv.height*W/cv.width; if(H>210){W=W*210/H;H=210}
+  const p=new window.jspdf.jsPDF('l','mm','a4'); p.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',(297-W)/2,0,W,H); save(p.output('blob'),(SC().name+' broadsheet.pdf').replace(/[^\w. ]+/g,'')); }catch(e){ toast(e.message); } }
+let cpSrc='';
+function copySub(){ if(!cpSrc||cpSrc===aSub) return toast('Choose a different subject to copy from.');
+  const from=cpSrc, rows=cs().filter(s=>(rec(s).marks||{})[from]); if(!rows.length) return toast('There are no '+from+' marks to copy yet.');
+  const has=rows.some(s=>(rec(s).marks||{})[aSub]);
+  if(!confirm('Copy the '+from+' marks of '+rows.length+' student(s) into '+aSub+'?'+(has?' Any '+aSub+' marks these students already have will be replaced.':'')+' '+from+' stays as it is.')) return;
+  const b=db.batch(); rows.forEach(s=>b.update(db.collection('scores').doc(s.id),new firebase.firestore.FieldPath('marks',aSub),{...rec(s).marks[from]}));
+  b.commit().then(()=>toast('Copied '+from+' marks into '+aSub)).catch(e=>toast(e.message)); }
+/* ---------- OFFLINE, MISSING-MARKS WARNING, TOP STUDENTS, PASSWORD RESET ---------- */
+const offl=()=>{ const e=$('#offline'); if(e) e.hidden=navigator.onLine; };
+addEventListener('online',offl); addEventListener('offline',offl); offl();
+if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+$('#fgl').onclick=async e=>{ e.preventDefault(); const em=$('#fEmail').value.trim()||prompt('Enter the email you signed up with'); if(!em) return;
+  try{ await auth.sendPasswordResetEmail(em); toast('If that email has an account, a reset link has been sent. Check your spam folder.'); }catch(x){ toast(x.message.replace('Firebase: ','')); } };
+function gaps(s){ const R=rec(s), g=[];
+  subs().forEach(x=>{ const m=(R.marks||{})[x]||{}, n=['t1','gw','t2','pr','ex'].filter(k=>N(m[k])===null).length; if(n===5) g.push(x+' (no marks)'); else if(n) g.push(x+' (incomplete)'); });
+  if(!attOf(s).t) g.push('attendance'); const r=Object.keys(LBL).filter(k=>!R[k]); if(r.length) g.push(r.map(k=>LBL[k].toLowerCase()).join(', ')); return g; }
+function okGaps(arr){ const bad=arr.filter(s=>gaps(s).length); if(!bad.length) return true;
+  const t=arr.length===1?bad[0].name+' is missing: '+gaps(bad[0]).join('; ')+'.':bad.length+' of '+arr.length+' students have missing items, for example '+bad.slice(0,3).map(s=>s.name+' ('+gaps(s).join('; ')+')').join(' | ')+'.';
+  return confirm(t+' Download anyway?'); }
+Object.assign(views,{ top:gate });
+Object.assign(lists,{ top:()=>need(()=>{ const L=cs().map(s=>({s,T:tot(s)})).filter(o=>o.T.n).sort((a,b)=>b.T.avg-a.T.avg); if(!L.length) return '<p class="mut">No marks yet.</p>';
+  const row=(a,b,c)=>`<div class="row"><span>${a}</span><b${c?` style="color:${c}"`:''}>${b}</b></div>`;
+  let h='<h3>Top 5 overall</h3>'+L.slice(0,5).map((o,i)=>row(`<b>${ord(i+1)}</b> ${esc(o.s.name)}`,r2(o.T.avg),col(o.T.avg))).join('');
+  h+=['Male','Female'].map(g=>{const o=L.find(o=>o.s.gender===g); return o?row(`<span class="mut">Best ${g==='Male'?'boy':'girl'}</span> ${esc(o.s.name)}`,r2(o.T.avg)):''}).join('');
+  h+='<h3>Best in each subject</h3>'+subs().map(x=>{ const v=cs().map(s=>({s,c:calc(s,x)})).filter(o=>o.c).sort((a,b)=>b.c.f-a.c.f)[0]; return v?row(`<b>${esc(x)}</b><br><span class="mut">${esc(v.s.name)}</span>`,r2(v.c.f)):''}).join('');
+  const weak=L.map(o=>({...o,low:subs().filter(x=>{const c=calc(o.s,x); return c&&c.f<40})})).filter(o=>o.low.length>=2||o.T.avg<40);
+  return h+'<h3>Needs support</h3>'+(weak.length?weak.map(o=>row(`<b>${esc(o.s.name)}</b><br><span class="mut">Below 40 in: ${esc(o.low.join(', ')||'average is low')}</span>`,r2(o.T.avg),'#b42318')).join(''):'<p class="mut">Nobody is below 40 in two or more subjects.</p>'); }) });
+/* ---------- MARKS PROGRESS BARS ---------- */
+const pcount=s=>['t1','gw','t2','pr','ex'].filter(k=>N(((rec(s).marks||{})[aSub]||{})[k])!==null).length;
+const pbar=s=>{ const n=pcount(s), c=n===5?'#157347':n>=3?'#1d6fd8':n>=1?'#d98a00':'#e5e7eb';
+  return `<div class="bar" style="height:7px"><i style="width:${n*20}%;background:${c}"></i></div><span class="mut" style="font-size:.7rem">${n===5?'Complete':n+' of 5 entered'}</span>`; };
+const pAll=()=>{ const L=cs(), d=L.filter(s=>pcount(s)===5).length;
+  return `<div class="mut" style="margin:.2rem 0">${d} of ${L.length} students complete for ${esc(aSub)}</div><div class="bar" style="height:10px"><i style="width:${L.length?d/L.length*100:0}%;background:#157347"></i></div>`; };
+function updAssess(){ cs().forEach(s=>{ cells(s).forEach((h,i)=>{ const e=$('#c_'+s.id+'_'+i); if(e) e.innerHTML=h; }); const p=$('#pb_'+s.id); if(p) p.innerHTML=pbar(s); }); const a=$('#pbAll'); if(a) a.innerHTML=pAll(); }
+/* ---------- WHOLE NUMBERS, BASIC 1-3 SCORING, BILLS ---------- */
+const subTotal=c=>+((c&&c.subTotal)||(/^(basic|class|primary|p)\s*[1-3]$/i.test(((c&&c.name)||'').trim())?100:60));
+const ST=()=>subTotal(SC());
+const fmtD=v=>v?new Date(v+'T00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):'';
+const money=v=>'GH\u20B5 '+(+v||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+function bill(s){ const R=rec(s), st=S.settings, a=+R.arrears||0, n=+R.nextFees||0;
+  return `<div class="rc" style="max-width:520px"><div style="text-align:center">${st.logo?`<img src="${st.logo}" style="max-height:70px"><br>`:''}<h2 style="margin:0">${esc(st.schoolName||'School name')}</h2><b>${esc(st.location||'')}<br>${esc(st.contact||'')}</b><h3 style="margin:.5rem 0">SCHOOL FEES BILL</h3></div>
+   <p><b>Student:</b> ${esc(s.name)}<br><b>Student ID:</b> ${esc(s.studentId)}<br><b>Class:</b> ${esc(clsName(s.classId))}</p>
+   <table><tr><th>Item</th><th>Amount</th></tr><tr><td>Arrears (fees still owed)</td><td>${money(a)}</td></tr><tr><td>Next term fees</td><td>${money(n)}</td></tr><tr><td><b>Total to pay</b></td><td><b>${money(a+n)}</b></td></tr></table>
+   ${toiHTML(s)}${st.reopenDate?`<p><b>Next term begins:</b> ${fmtD(st.reopenDate)}</p>`:''}</div>`; }
+const billTot=s=>money((+rec(s).arrears||0)+(+rec(s).nextFees||0));
+function updBill(){ cs().forEach(s=>{ const e=$('#tp_'+s.id); if(e) e.textContent='Total to pay: '+billTot(s); }); }
+function setFees(){ const v=prompt('Next term fees for every student in this class (GH\u20B5)?'); const n=+v; if(!v||isNaN(n)||n<0) return;
+  if(confirm('Set next term fees to '+money(n)+' for all '+cs().length+' students in '+SC().name+'? Amounts already entered will be replaced.')) batchSet({nextFees:n},'Next term fees updated'); }
+async function dlBill(id){ try{ toast('Preparing the bill...'); const s=stu(id); save(await pdfOf(s,bill),fname(s).replace('.pdf',' bill.pdf')); }catch(e){ toast(e.message); } }
+Object.assign(views,{ bill:()=>{ shown=[]; return gate()+'<div id="rc"></div>'; } });
+Object.assign(lists,{ bill:()=>need(()=>`<button class="pri" style="margin-bottom:.6rem" onclick="setFees()">Set next term fees for the whole class</button>`+
+  grp(cs(),s=>{ const R=rec(s); return `<div class="card" style="margin:.5rem 0"><b>${esc(s.name)}</b><div class="mut">${esc(clsName(s.classId))}</div>
+   <label>Arrears (school fees still owed)</label>${num(s.id,'arrears',R.arrears,'0.00')}<label>Next term fees</label>${num(s.id,'nextFees',R.nextFees,'0.00')}
+   <div class="row" style="flex-wrap:wrap"><b id="tp_${s.id}">Total to pay: ${billTot(s)}</b><span><button onclick="viewCards('${s.id}')">View bill</button><button onclick="dlBill('${s.id}')">PDF</button> <button onclick="waBill('${s.id}')">WhatsApp</button></span></div></div>`}) ) });
+/* ---------- BILL: TOILETRIES (BASIC 1-6), PDF + WHATSAPP FOR TEACHERS ---------- */
+const TOI_DEF="Toilet roll - 5\nSoap - 2\nDettol - 1 big size\nPowerzone - 1 big size\nLiquid soap - 1 big size\nPowdered soap - 1 big size";
+const isPrimary=c=>/^(basic|class|primary|p)\s*[1-6]$/i.test(((c&&c.name)||'').trim());
+const toiHTML=s=>{ const c=S.classes.find(x=>x.id===s.classId); if(!isPrimary(c)) return '';
+  const L=(S.settings.toiletries===undefined?TOI_DEF:S.settings.toiletries).split('\n').map(x=>x.trim()).filter(Boolean);
+  return L.length?`<p style="margin:6px 0 2px"><b>Toiletries to bring</b></p><ol style="margin:0 0 6px 18px;padding:0;text-align:left">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''; };
+async function waBill(id){ const s=stu(id), k='b'+id, a=(+rec(s).arrears||0)+(+rec(s).nextFees||0),
+  msg='School fees bill for '+s.name+' ('+clsName(s.classId)+') from '+(S.settings.schoolName||'school')+'. Total to pay: '+money(a)+'.';
+  if(!waCache[k]){ try{ toast('Preparing the bill...'); waCache[k]=await pdfOf(s,bill); toast('Ready. Tap WhatsApp again to send.'); }catch(e){ toast(e.message); } return; }
+  const blob=waCache[k], fn=fname(s).replace('.pdf',' bill.pdf'), f=new File([blob],fn,{type:'application/pdf'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:msg}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  save(blob,fn); let p=(s.phone||'').replace(/\D/g,''); if(p.startsWith('0')) p='233'+p.slice(1);
+  window.open('https://wa.me/'+p+'?text='+encodeURIComponent(msg+' The PDF has been downloaded, please attach it.'),'_blank'); }
+authUI();
+</script>
+</body>
+</html>
